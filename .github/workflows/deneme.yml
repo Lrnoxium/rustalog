@@ -27,7 +27,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked --examples --bins
@@ -74,6 +74,7 @@ jobs:
           7z x mesa.7z -omesa | Out-Null
           New-Item -ItemType Directory pencere | Out-Null
           Copy-Item target\release\rustalog.exe, mesa\x64\opengl32.dll, mesa\x64\libgallium_wgl.dll pencere
+          $env:GALLIUM_DRIVER = "llvmpipe" # yoksa Mesa önce Direct3D 12 dener ve ekran kartsız sunucuda kapanır
           $app = Start-Process pencere\rustalog.exe -PassThru
           Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -84,7 +85,7 @@ jobs:
           if ($app.HasExited) { throw "pencere kapandı (kod $($app.ExitCode))" }
           if (-not (Get-ChildItem "$env:LOCALAPPDATA\Rustalog\avatars" -ErrorAction SilentlyContinue)) { throw "resimler inmedi" }
           Stop-Process $app
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pencere
