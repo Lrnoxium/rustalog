@@ -24,31 +24,16 @@ jobs:
           $enc = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq "image/jpeg"
           $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
           $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 60L
-          foreach ($p in "qarmin/czkawka","gyroflow/gyroflow","rustdesk/rustdesk","PolyMeilex/Neothesia","ruffle-rs/ruffle","espanso/espanso","woelper/oculante","cjpais/Handy","GyulyVGC/sniffnet") {
-            Write-Host "=== $p"
-            $k = Start-Process target\release\examples\kur.exe $p -PassThru -NoNewWindow -RedirectStandardOutput o.txt -RedirectStandardError e.txt; $null = $k.Handle
-            $bitti = $k.WaitForExit(150000)
-            Write-Host "KOD $p bitti=$bitti kod=$($k.ExitCode)"
-            Get-Content o.txt, e.txt -Tail 14 | ForEach-Object { Write-Host "  | $_" }
-            if (-not $bitti) {
-              Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt (Get-Date).AddSeconds(-160) } | ForEach-Object { Write-Host "  SUREC $($_.ProcessId) <- $($_.ParentProcessId) $($_.CommandLine)" }
-              Get-ChildItem "$env:LOCALAPPDATA\Rustalog" -Recurse -Depth 3 | Select-Object -First 40 | ForEach-Object { Write-Host "  DOSYA $($_.FullName) $($_.Length)" }
-            }
-            if ($bitti -and $k.ExitCode -eq 0) {
-              $m = Get-Content o.txt | Select-String "^  (\S+) (.+) gui=true" | Select-Object -First 1
-              $f = if ($m) { Split-Path $m.Matches[0].Groups[2].Value -Leaf } else { "-" }
-              $exe = Get-ChildItem "$env:LOCALAPPDATA\Rustalog" -Recurse -Filter $f | Where-Object { $_.FullName -match ($p.Split('/')[1]) } | Select-Object -First 1
-              if ($exe) {
-                $a = Start-Process $exe.FullName -PassThru -WorkingDirectory $exe.DirectoryName; $null = $a.Handle
-                Start-Sleep 12
-                Write-Host "ACIK $p $($exe.FullName) kapandi=$($a.HasExited) kod=$($a.ExitCode)"
-              } else { Write-Host "GUI YOK $p" }
-            }
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            $i.Save("$PWD\p.jpg", $enc, $ep)
-            Write-Host "RESIM $($p.Replace('/','_')) $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\p.jpg")))"
-            Get-Process | Where-Object { $_.Path -like "$env:LOCALAPPDATA\Rustalog\*" -or $_.Name -in "kur","msiexec","rustdesk" } | Stop-Process -Force -ErrorAction SilentlyContinue
-          }
+          & target\release\examples\kur.exe PolyMeilex/Neothesia
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA\Rustalog\apps" -Recurse -Filter neothesia.exe | Select-Object -First 1)
+          Write-Host "YOL $($exe.FullName)"; Get-ChildItem $exe.DirectoryName | ForEach-Object { "  $($_.Name) $($_.Length)" }
+          Get-ChildItem "$env:LOCALAPPDATA\Rustalog\bin" | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName }
+          $a = Start-Process $exe.FullName -PassThru -WorkingDirectory $exe.DirectoryName; $null = $a.Handle
+          Start-Sleep 20
+          Write-Host "ACIK kapandi=$($a.HasExited) kod=$($a.ExitCode) baslik=$((Get-Process -Id $a.Id -ErrorAction SilentlyContinue).MainWindowTitle)"
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$PWD\p.jpg", $enc, $ep)
+          Write-Host "RESIM neo $([Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\p.jpg")))"
           exit 0
